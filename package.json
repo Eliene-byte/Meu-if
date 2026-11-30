@@ -5,12 +5,19 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0 --port 5173",
+    "server": "tsx watch server/index.ts",
+    "dev:all": "concurrently -n web,api -c cyan,magenta \"npm:dev\" \"npm:server\"",
     "build": "tsc -b && vite build",
     "preview": "vite preview --host 0.0.0.0 --port 4173",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.server.json --noEmit"
   },
   "dependencies": {
+    "@ai-sdk/openai": "^4.0.126",
+    "@hono/node-server": "^2.1.11",
+    "ai": "^7.0.185",
     "clsx": "^2.1.1",
+    "dotenv": "^18.0.10",
+    "hono": "^4.13.23",
     "lucide-react": "^1.84.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
@@ -21,10 +28,13 @@
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.1.17",
+    "@types/node": "^26.6.11",
     "@types/react": "^19.2.7",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^5.1.1",
+    "concurrently": "^10.0.7",
     "tailwindcss": "^4.1.17",
+    "tsx": "^4.23.15",
     "typescript": "^5.9.3",
     "vite": "^7.2.4"
   }

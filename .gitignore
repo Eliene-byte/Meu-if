@@ -4,3 +4,6 @@ dist
 *.local
 tsconfig.tsbuildinfo
 *.tsbuildinfo
+.env
+.env.local
+.env.*.local

@@ -3,6 +3,7 @@ import type { Message } from "../types";
 import { Markdown } from "./Markdown";
 import {
   BrandMark,
+  IconAlert,
   IconCheck,
   IconCopy,
   IconDots,
@@ -149,6 +150,29 @@ export function MessageItem({
       </span>
 
       <div className="min-w-0 flex-1">
+        {message.error && (
+          <div className="mb-2 flex items-start gap-2.5 rounded-2xl border border-[#5a3a3a] bg-[#2a1f1f] px-4 py-3 dark:border-[#5a3a3a] dark:bg-[#2a1f1f]">
+            <IconAlert width={17} height={17} className="mt-0.5 shrink-0 text-[#e08a8a]" />
+            <div className="min-w-0 flex-1">
+              <p className="text-[13px] font-medium text-[#f0b4b4]">
+                Não foi possível gerar a resposta
+              </p>
+              <p className="mt-0.5 break-words text-[13px] leading-relaxed text-[#d9a3a3]">
+                {message.error}
+              </p>
+              {onRegenerate && (
+                <button
+                  onClick={onRegenerate}
+                  className="mt-2 flex items-center gap-1.5 rounded-full border border-[#5a3a3a] px-3 py-1 text-[12px] font-medium text-[#f0b4b4] transition-colors hover:bg-[#3a2a2a]"
+                >
+                  <IconRefresh width={13} height={13} />
+                  Tentar novamente
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
         {message.pending && !message.content ? (
           <div className="flex items-center gap-1.5 pt-1.5 text-text-secondary">
             <span className="thinking-dot" />
@@ -159,7 +183,7 @@ export function MessageItem({
           <Markdown content={message.content} streaming={streaming} />
         )}
 
-        {!streaming && !message.pending && (
+        {!streaming && !message.pending && !(message.error && !message.content) && (
           <div className="-ml-1.5 mt-1 flex items-center gap-0.5 opacity-0 transition-opacity duration-150 focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100">
             <ActionButton label={copied ? "Copiado" : "Copiar"} onClick={onCopy} active={copied}>
               {copied ? (

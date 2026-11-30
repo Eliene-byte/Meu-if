@@ -1,5 +1,6 @@
 import type { LucideIcon, LucideProps } from "lucide-react";
 import {
+  AlertTriangle,
   ArrowDown,
   ArrowUp,
   AudioLines,
@@ -98,6 +99,7 @@ export const IconSettings = make(Settings);
 export const IconHelp = make(CircleHelp);
 export const IconLogout = make(LogOut);
 export const IconTrash = make(Trash2);
+export const IconAlert = make(AlertTriangle);
 
 /* ---- models + suggestion chips ---- */
 export const IconBrain = make(Brain);

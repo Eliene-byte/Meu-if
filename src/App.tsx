@@ -3,6 +3,7 @@ import type { Chat, ModelId } from "./types";
 import { MODELS, modelName } from "./types";
 import { loadChats, loadModel, loadTheme, saveChats, saveModel, saveTheme } from "./lib/store";
 import { pickReply, streamReply } from "./lib/responses";
+import { fetchApiConfig, streamChat, type ApiConfig, type ChatMsg } from "./lib/api";
 import { titleFrom, uid } from "./lib/util";
 import { SidebarContent, SidebarDrawer } from "./components/Sidebar";
 import { TopBar } from "./components/TopBar";
@@ -34,6 +35,7 @@ export default function App() {
   const [streamingId, setStreamingId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [pinned, setPinned] = useState(true);
+  const [api, setApi] = useState<ApiConfig | null>(null);
   const [greeting] = useState(() => GREETINGS[Math.floor(Math.random() * GREETINGS.length)]);
 
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -49,6 +51,14 @@ export default function App() {
     setChats(loadChats().sort((a, b) => b.updatedAt - a.updatedAt));
     const saved = loadModel();
     if (saved && MODELS.some((m) => m.id === saved)) setModel(saved as ModelId);
+
+    let alive = true;
+    fetchApiConfig().then((cfg) => {
+      if (alive && cfg) setApi(cfg);
+    });
+    return () => {
+      alive = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -80,8 +90,31 @@ export default function App() {
   };
 
   /* ---------------- streaming ---------------- */
+  const liveEnabled = !!api?.enabled;
+
+  /** Commits the final text (or an error) into the chat and clears UI state. */
+  const commitStream = useCallback((chatId: string, msgId: string, error?: string) => {
+    const text = finalRef.current;
+    setChats((cs) =>
+      cs.map((c) =>
+        c.id !== chatId
+          ? c
+          : {
+              ...c,
+              updatedAt: Date.now(),
+              messages: c.messages.map((m) =>
+                m.id === msgId ? { ...m, content: text, pending: false, error } : m
+              ),
+            }
+      )
+    );
+    setLive(null);
+    setStreamingId(null);
+    cancelRef.current = null;
+  }, []);
+
   const beginStream = useCallback(
-    (chatId: string, msgId: string, prompt: string) => {
+    (chatId: string, msgId: string, prompt: string, history: ChatMsg[]) => {
       const signal = { stopped: false };
       signalRef.current = signal;
       setStreamingId(msgId);
@@ -89,35 +122,43 @@ export default function App() {
       finalRef.current = "";
       setPinned(true);
 
+      const push = (partial: string) => {
+        finalRef.current = partial;
+        setLive({ id: msgId, text: partial });
+      };
+
+      if (liveEnabled) {
+        const ctrl = new AbortController();
+        cancelRef.current = () => {
+          signal.stopped = true;
+          ctrl.abort();
+        };
+        void (async () => {
+          try {
+            await streamChat({ messages: history, model, signal: ctrl.signal, onChunk: push });
+            commitStream(chatId, msgId);
+          } catch (err) {
+            if (signal.stopped || ctrl.signal.aborted) {
+              commitStream(chatId, msgId); // user pressed stop → keep partial text
+              return;
+            }
+            const message =
+              err instanceof Error ? err.message : "Não foi possível concluir a requisição.";
+            commitStream(chatId, msgId, message);
+          }
+        })();
+        return;
+      }
+
+      // demo mode: local engine, same onChunk contract
       cancelRef.current = streamReply(
         pickReply(prompt),
-        (partial) => {
-          finalRef.current = partial;
-          setLive({ id: msgId, text: partial });
-        },
-        () => {
-          const text = finalRef.current;
-          setChats((cs) =>
-            cs.map((c) =>
-              c.id !== chatId
-                ? c
-                : {
-                    ...c,
-                    updatedAt: Date.now(),
-                    messages: c.messages.map((m) =>
-                      m.id === msgId ? { ...m, content: text, pending: false } : m
-                    ),
-                  }
-            )
-          );
-          setLive(null);
-          setStreamingId(null);
-          cancelRef.current = null;
-        },
+        push,
+        () => commitStream(chatId, msgId),
         signal
       );
     },
-    []
+    [commitStream, liveEnabled, model]
   );
 
   const stopStream = useCallback(() => {
@@ -127,6 +168,16 @@ export default function App() {
   }, []);
 
   useEffect(() => () => cancelRef.current?.(), []);
+
+  /** Conversation so far, ready to be sent to the model (errors excluded). */
+  const historyOf = useCallback((msgs: Chat["messages"]): ChatMsg[] => {
+    const out: ChatMsg[] = [];
+    for (const m of msgs) {
+      if (m.error || !m.content.trim()) continue;
+      out.push({ role: m.role, content: m.content });
+    }
+    return out;
+  }, []);
 
   /* ---------------- mutations ---------------- */
   const patchChat = (id: string, fn: (c: Chat) => Chat) =>
@@ -167,7 +218,10 @@ export default function App() {
           messages: [...c.messages, userMsg, botMsg],
         }));
         setDraft("");
-        beginStream(id, botMsg.id, text);
+        beginStream(id, botMsg.id, text, [
+          ...historyOf(activeChat.messages),
+          { role: "user", content: text },
+        ]);
         return;
       }
 
@@ -179,7 +233,7 @@ export default function App() {
           updatedAt: Date.now(),
           messages: [...kept, userMsg, botMsg],
         }));
-        beginStream(id, botMsg.id, text);
+        beginStream(id, botMsg.id, text, [...historyOf(kept), { role: "user", content: text }]);
         return;
       }
 
@@ -194,9 +248,9 @@ export default function App() {
       setChats((cs) => [chat, ...cs]);
       setActiveId(chat.id);
       setDraft("");
-      beginStream(chat.id, botMsg.id, text);
+      beginStream(chat.id, botMsg.id, text, [{ role: "user", content: text }]);
     },
-    [activeChat, beginStream, model, streamingId]
+    [activeChat, beginStream, historyOf, model, streamingId]
   );
 
   const regenerate = useCallback(() => {
@@ -225,8 +279,13 @@ export default function App() {
       updatedAt: Date.now(),
       messages: [...c.messages.slice(0, lastUserIdx + 1), botMsg],
     }));
-    beginStream(activeChat.id, botMsg.id, prompt);
-  }, [activeChat, beginStream, model, streamingId]);
+    beginStream(
+      activeChat.id,
+      botMsg.id,
+      prompt,
+      historyOf(activeChat.messages.slice(0, lastUserIdx + 1))
+    );
+  }, [activeChat, beginStream, historyOf, model, streamingId]);
 
   const deleteChat = (id: string) => {
     setChats((cs) => cs.filter((c) => c.id !== id));
@@ -302,6 +361,13 @@ export default function App() {
             theme={theme}
             onToggleTheme={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
             onCollapse={() => setSidebarDesktop(false)}
+            status={
+              api
+                ? api.enabled
+                  ? { mode: "live", label: api.provider }
+                  : { mode: "demo" }
+                : { mode: "offline" }
+            }
           />
         </aside>
       )}
@@ -332,6 +398,13 @@ export default function App() {
             theme={theme}
             onToggleTheme={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
             onCollapse={() => setSidebarMobile(false)}
+            status={
+              api
+                ? api.enabled
+                  ? { mode: "live", label: api.provider }
+                  : { mode: "demo" }
+                : { mode: "offline" }
+            }
           />
         </SidebarDrawer>
       )}

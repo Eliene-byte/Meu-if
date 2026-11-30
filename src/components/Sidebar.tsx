@@ -35,6 +35,8 @@ interface Props {
   theme: "dark" | "light";
   onToggleTheme: () => void;
   onCollapse: () => void;
+  /** connection state of the API server, shown in the footer */
+  status?: { mode: "live" | "demo" | "offline"; label?: string };
 }
 
 function Row({
@@ -269,6 +271,18 @@ function UserMenu({
   );
 }
 
+const STATUS_DOT: Record<"live" | "demo" | "offline", string> = {
+  live: "bg-[#10a37f]",
+  demo: "bg-[#e0a33e]",
+  offline: "bg-[#8f8f8f]",
+};
+
+const STATUS_HINT: Record<"live" | "demo" | "offline", string> = {
+  live: "Servidor de API ativo — respostas reais em streaming",
+  demo: "Sem chave configurada — respostas locais simuladas",
+  offline: "Servidor de API inacessível — respostas locais simuladas",
+};
+
 export function SidebarContent({
   chats,
   activeId,
@@ -281,6 +295,7 @@ export function SidebarContent({
   theme,
   onToggleTheme,
   onCollapse,
+  status = { mode: "demo" },
 }: Omit<Props, "open">) {
   const groups = new Map<string, Chat[]>();
   for (const c of chats) {
@@ -411,8 +426,20 @@ export function SidebarContent({
       </div>
 
       <div className="hidden items-center gap-2 px-4 pb-3 pt-1 text-[11px] text-text-tertiary md:flex">
-        <BrandMark size={14} className="text-text-tertiary" />
-        Meu IF
+        <BrandMark size={14} className="shrink-0 text-text-tertiary" />
+        <span className="truncate">Meu IF</span>
+        <span className="ml-auto flex shrink-0 items-center gap-1.5" title={STATUS_HINT[status.mode]}>
+          <span
+            className={`h-1.5 w-1.5 rounded-full ${STATUS_DOT[status.mode]}`}
+          />
+          <span className="max-w-[120px] truncate">
+            {status.mode === "live"
+              ? status.label ?? "API conectada"
+              : status.mode === "demo"
+                ? "modo demo"
+                : "api offline"}
+          </span>
+        </span>
       </div>
     </div>
   );

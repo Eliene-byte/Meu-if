@@ -16,6 +16,8 @@ export interface Message {
   createdAt: number;
   model?: ModelId;
   pending?: boolean;
+  /** human-readable failure text, rendered as an inline error card */
+  error?: string;
 }
 
 export interface Chat {
