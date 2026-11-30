@@ -132,7 +132,7 @@ export function MessageItem({
               </div>
             </div>
           ) : (
-            <div className="whitespace-pre-wrap rounded-3xl bg-token-bubble px-4 py-2.5 text-[16px] leading-6 text-token-text">
+            <div className="whitespace-pre-wrap rounded-3xl bg-token-bubble px-5 py-2.5 text-[16px] leading-6 text-token-text">
               {message.content}
             </div>
           )}
@@ -163,27 +163,27 @@ export function MessageItem({
           <div className="-ml-1.5 mt-1 flex items-center gap-0.5 opacity-0 transition-opacity duration-150 focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100">
             <ActionButton label={copied ? "Copiado" : "Copiar"} onClick={onCopy} active={copied}>
               {copied ? (
-                <IconCheck width={18} height={18} />
+                <IconCheck width={16} height={16} />
               ) : (
-                <IconCopy width={18} height={18} />
+                <IconCopy width={16} height={16} />
               )}
             </ActionButton>
             <ActionButton label="Bom">
-              <IconThumbUp width={18} height={18} />
+              <IconThumbUp width={16} height={16} />
             </ActionButton>
             <ActionButton label="Ruim">
-              <IconThumbDown width={18} height={18} />
+              <IconThumbDown width={16} height={16} />
             </ActionButton>
             <ActionButton label="Ler em voz alta">
-              <IconSpeaker width={18} height={18} />
+              <IconSpeaker width={16} height={16} />
             </ActionButton>
             {isLastAssistant && onRegenerate && (
               <ActionButton label="Gerar novamente" onClick={onRegenerate}>
-                <IconRefresh width={18} height={18} />
+                <IconRefresh width={16} height={16} />
               </ActionButton>
             )}
             <ActionButton label="Mais">
-              <IconDots width={18} height={18} />
+              <IconDots width={16} height={16} />
             </ActionButton>
           </div>
         )}

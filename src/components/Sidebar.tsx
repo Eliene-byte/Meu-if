@@ -12,6 +12,7 @@ import {
   IconLibrary,
   IconLogout,
   IconMoon,
+  IconNewChat,
   IconPencil,
   IconSearch,
   IconSettings,
@@ -332,7 +333,7 @@ export function SidebarContent({
       {/* nav */}
       <nav className="px-2 pb-2">
         <Row
-          icon={<IconPencil width={19} height={19} />}
+          icon={<IconNewChat width={19} height={19} />}
           label="Nova conversa"
           onClick={onNew}
         />

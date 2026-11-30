@@ -377,17 +377,7 @@ export default function App() {
                 onStop={stopStream}
                 streaming={false}
                 showChips
-                onPickChip={(label) => {
-                  const map: Record<string, string> = {
-                    "Criar imagem": "Crie uma imagem de ",
-                    "Analisar dados": "Analise estes dados: ",
-                    "Fazer um plano": "Me ajude a fazer um plano para ",
-                    "Resumir texto": "Resuma o texto a seguir: ",
-                    "Escrever código": "Escreva um código em React para ",
-                  };
-                  if (map[label]) setDraft(map[label]);
-                  else setDraft("");
-                }}
+                onPickChip={(_label: string, prompt: string) => setDraft(prompt)}
               />
             </div>
           </div>

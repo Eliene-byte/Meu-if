@@ -38,11 +38,11 @@ function CodeBlock({
         >
           {copied ? (
             <>
-              <IconCheck width={14} height={14} /> Copiado
+              <IconCheck width={14} height={14} /> Código copiado
             </>
           ) : (
             <>
-              <IconCopy width={14} height={14} /> Copiar
+              <IconCopy width={14} height={14} /> Copiar código
             </>
           )}
         </button>
